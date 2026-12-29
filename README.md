@@ -44,6 +44,7 @@ Luego visita `http://localhost:3000`.
 
 ## Características
 
+- Power-up **Disparo Triple**: en cada nivel, uno de los asteroides destruidos suelta un ítem cian; recógelo antes de 10 segundos para disparar 3 balas en abanico durante 5 segundos. Se pierde al morir
 - 3 vidas con invencibilidad temporal al reaparecer (parpadeo)
 - Asteroides se parten en fragmentos más pequeños al ser destruidos
 - Partículas de explosión al destruir asteroides

@@ -14,7 +14,7 @@ Abrir `index.html` en el navegador, o `npx serve .` y visitar `http://localhost:
 
 - **Bucle**: `loop(ts)` con `requestAnimationFrame` llama a `update(dt)` y `draw()`; `dt` está en segundos.
 - **Máquina de estados** (`state`): `'playing' | 'dead' | 'gameover'`. `update()` se ramifica según el estado; en `dead` solo corre un temporizador (`deadTimer`) y luego `ship.reset()`; en `gameover` Espacio reinicia con `initGame()`.
-- **Entidades** como clases con `update(dt)`/`draw()` y bandera `dead`: `Ship`, `Bullet`, `Asteroid`, `Particle`. Las listas (`bullets`, `asteroids`, `particles`) se filtran por `dead` en cada frame; las colisiones usan distancia circular (`dist`) y las divisiones de asteroides se acumulan en `newAsteroids` para añadirlas después del bucle.
+- **Entidades** como clases con `update(dt)`/`draw()` y bandera `dead`: `Ship`, `Bullet`, `Asteroid`, `PowerUp`, `Particle`. Las listas (`bullets`, `asteroids`, `particles`) se filtran por `dead` en cada frame; las colisiones usan distancia circular (`dist`) y las divisiones de asteroides se acumulan en `newAsteroids` para añadirlas después del bucle.
 - **Mundo toroidal**: las posiciones se envuelven con `wrap(v, max)`.
 - **Tamaños de asteroide** (1=pequeño, 2=mediano, 3=grande): `RADII`, `SPEEDS` y `POINTS` son arreglos indexados por tamaño (índice 0 sin uso).
 - **Input**: `keys` (estado sostenido) y `justPressed` (flanco); consumir un pulso único con `pressed(code)`, que lo limpia al leerlo.
@@ -22,4 +22,4 @@ Abrir `index.html` en el navegador, o `npx serve .` y visitar `http://localhost:
 
 ## Notas
 
-Los power-ups y la estrella fugaz se eliminaron del código (commit `13e713f`), aunque el README todavía los menciona.
+El único power-up es el Disparo Triple (`PowerUp`, uno garantizado por nivel). La estrella fugaz se eliminó del código (commit `13e713f`), aunque el README todavía la menciona.
