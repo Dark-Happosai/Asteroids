@@ -9,7 +9,7 @@ const H = 600;
 const keys = {};
 const justPressed = {};
 
-
+// loco
 
 function pressed(code) {
   const val = justPressed[code];
