@@ -118,15 +118,20 @@ class Asteroid {
   }
 }
 
-// ── PowerUp (Disparo Triple) ──────────────────────────────────────────────────
+// ── PowerUps ──────────────────────────────────────────────────────────────────
 const POWERUP_TTL     = 10;    // segundos que el ítem permanece en pantalla
 const TRIPLE_DURATION = 5;     // segundos que dura el efecto
 const TRIPLE_SPREAD   = 0.2;   // rad entre balas del abanico
+const SHIELD_CHANCE   = 0.05;  // probabilidad por asteroide destruido
+const SHIELD_DURATION = 5;     // segundos que dura el escudo
+const SHIELD_RADIUS   = 26;    // radio del círculo de energía
+const SHIELD_GRACE    = 1;     // invencibilidad tras absorber un golpe
 
 class PowerUp {
-  constructor(x, y) {
+  constructor(x, y, type) {
     this.x = x;
     this.y = y;
+    this.type = type;   // 'triple' | 'shield'
     const angle = rand(0, Math.PI * 2);
     const speed = rand(20, 40);
     this.vx = Math.cos(angle) * speed;
@@ -149,17 +154,27 @@ class PowerUp {
 
     ctx.save();
     ctx.translate(this.x, this.y);
-    ctx.strokeStyle = '#0ff';
+    ctx.strokeStyle = this.type === 'shield' ? '#0f0' : '#0ff';
     ctx.lineWidth   = 1.5;
     ctx.beginPath();
     ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Tres líneas en abanico
     ctx.beginPath();
-    for (const dx of [-5, 0, 5]) {
-      ctx.moveTo(0, 6);
-      ctx.lineTo(dx, -6);
+    if (this.type === 'shield') {
+      // Silueta de escudo
+      ctx.moveTo(-6, -6);
+      ctx.lineTo( 6, -6);
+      ctx.lineTo( 5,  2);
+      ctx.lineTo( 0,  7);
+      ctx.lineTo(-5,  2);
+      ctx.closePath();
+    } else {
+      // Tres líneas en abanico
+      for (const dx of [-5, 0, 5]) {
+        ctx.moveTo(0, 6);
+        ctx.lineTo(dx, -6);
+      }
     }
     ctx.stroke();
     ctx.restore();
@@ -169,7 +184,8 @@ class PowerUp {
 // ── Ship ──────────────────────────────────────────────────────────────────────
 class Ship {
   constructor() {
-    this.tripleShot = 0;   // segundos restantes; reset() no lo toca
+    this.tripleShot = 0;   // segundos restantes; reset() no los toca
+    this.shield     = 0;
     this.reset();
   }
 
@@ -191,6 +207,7 @@ class Ship {
     if (this.invincible    > 0) this.invincible    -= dt;
     if (this.shootCooldown > 0) this.shootCooldown -= dt;
     if (this.tripleShot    > 0) this.tripleShot    -= dt;
+    if (this.shield        > 0) this.shield        -= dt;
 
     const ROT   = 3.5;   // rad/s
     const THRUST = 260;  // px/s²
@@ -223,6 +240,16 @@ class Ship {
 
   draw() {
     if (this.dead) return;
+
+    // Escudo: se dibuja siempre y parpadea al agotarse
+    if (this.shield > 0 && (this.shield > 1.5 || Math.floor(this.shield * 8) % 2 === 1)) {
+      ctx.strokeStyle = '#0f0';
+      ctx.lineWidth   = 1.5;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, SHIELD_RADIUS, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     // Parpadeo durante invencibilidad de reaparición
     if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0) return;
 
@@ -293,14 +320,16 @@ let ship, bullets, asteroids, particles;
 let score, lives, level;
 let state;      // 'playing' | 'dead' | 'gameover'
 let deadTimer;
-let powerUp;          // ítem en pantalla o null
-let powerUpCountdown; // asteroides por destruir antes de que salga (uno por nivel)
+let powerUps;        // ítems en pantalla
+let tripleCountdown; // destrucciones antes de que salga el Disparo Triple (uno por nivel)
+let shieldSpawned;   // el escudo sale como máximo una vez por nivel
 
 function spawnAsteroids(count) {
   const SAFE_DIST = 130;
   // Cada asteroide grande da 7 destrucciones (1 + 2 + 4). El sorteo cae en la
   // primera mitad del nivel para que haya tiempo de aprovechar el power-up.
-  powerUpCountdown = randInt(1, Math.ceil(count * 7 / 2));
+  tripleCountdown = randInt(1, Math.ceil(count * 7 / 2));
+  shieldSpawned   = false;
   for (let i = 0; i < count; i++) {
     let x, y;
     do {
@@ -316,7 +345,7 @@ function initGame() {
   bullets   = [];
   asteroids = [];
   particles = [];
-  powerUp = null;
+  powerUps  = [];
   score  = 0;
   lives  = 3;
   level  = 1;
@@ -349,10 +378,9 @@ function killShip() {
   }
 }
 
-function updatePowerUp(dt) {
-  if (!powerUp) return;
-  powerUp.update(dt);
-  if (powerUp.dead) powerUp = null;
+function updatePowerUps(dt) {
+  powerUps.forEach(p => p.update(dt));
+  powerUps = powerUps.filter(p => !p.dead);
 }
 
 // ── Update ────────────────────────────────────────────────────────────────────
@@ -369,7 +397,7 @@ function update(dt) {
     particles.forEach(p => p.update(dt));
     particles = particles.filter(p => !p.dead);
     asteroids.forEach(a => a.update(dt));
-    updatePowerUp(dt);
+    updatePowerUps(dt);
     if (deadTimer <= 0) { state = 'playing'; ship.reset(); }
     return;
   }
@@ -383,7 +411,7 @@ function update(dt) {
   bullets.forEach(b => b.update(dt));
   asteroids.forEach(a => a.update(dt));
   particles.forEach(p => p.update(dt));
-  updatePowerUp(dt);
+  updatePowerUps(dt);
 
   bullets   = bullets.filter(b => !b.dead);
   particles = particles.filter(p => !p.dead);
@@ -398,7 +426,11 @@ function update(dt) {
         score += POINTS[a.size];
         explode(a.x, a.y, a.size * 5);
         newAsteroids.push(...a.split());
-        if (--powerUpCountdown === 0) powerUp = new PowerUp(a.x, a.y);
+        if (--tripleCountdown === 0) powerUps.push(new PowerUp(a.x, a.y, 'triple'));
+        if (!shieldSpawned && Math.random() < SHIELD_CHANCE) {
+          powerUps.push(new PowerUp(a.x, a.y, 'shield'));
+          shieldSpawned = true;
+        }
       }
     }
   }
@@ -407,19 +439,30 @@ function update(dt) {
 
   // Nave vs asteroide
   if (ship.invincible <= 0) {
+    const hitRadius = ship.shield > 0 ? SHIELD_RADIUS : ship.radius;
     for (const a of asteroids) {
-      if (dist(ship, a) < ship.radius + a.radius * 0.82) {
-        killShip();
+      if (dist(ship, a) < hitRadius + a.radius * 0.82) {
+        if (ship.shield > 0) {
+          // El escudo absorbe el golpe; el asteroide sigue intacto
+          ship.shield     = 0;
+          ship.invincible = SHIELD_GRACE;
+          explode(ship.x, ship.y, 10);
+        } else {
+          killShip();
+        }
         break;
       }
     }
   }
 
-  // Nave recoge el power-up
-  if (powerUp && !ship.dead && dist(ship, powerUp) < ship.radius + powerUp.radius) {
-    ship.tripleShot = TRIPLE_DURATION;
-    powerUp = null;
+  // Nave recoge power-ups
+  for (const p of powerUps) {
+    if (ship.dead || dist(ship, p) >= ship.radius + p.radius) continue;
+    if (p.type === 'shield') ship.shield     = SHIELD_DURATION;
+    else                     ship.tripleShot = TRIPLE_DURATION;
+    p.dead = true;
   }
+  powerUps = powerUps.filter(p => !p.dead);
 
   // Nivel completado
   if (asteroids.length === 0) nextLevel();
@@ -456,10 +499,16 @@ function drawHUD() {
   for (let i = 0; i < lives; i++)
     drawLifeIcon(W - 16 - i * 22, 18);
 
+  ctx.textAlign = 'left';
+  let y = 46;
   if (ship.tripleShot > 0) {
     ctx.fillStyle = '#0ff';
-    ctx.textAlign = 'left';
-    ctx.fillText(`TRIPLE ${Math.ceil(ship.tripleShot)}s`, 14, 46);
+    ctx.fillText(`TRIPLE ${Math.ceil(ship.tripleShot)}s`, 14, y);
+    y += 20;
+  }
+  if (ship.shield > 0) {
+    ctx.fillStyle = '#0f0';
+    ctx.fillText(`ESCUDO ${Math.ceil(ship.shield)}s`, 14, y);
   }
 }
 
@@ -479,7 +528,7 @@ function draw() {
 
   particles.forEach(p => p.draw());
   asteroids.forEach(a => a.draw());
-  if (powerUp) powerUp.draw();
+  powerUps.forEach(p => p.draw());
   bullets.forEach(b => b.draw());
   ship.draw();
 

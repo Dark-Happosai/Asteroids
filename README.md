@@ -45,6 +45,7 @@ Luego visita `http://localhost:3000`.
 ## Características
 
 - Power-up **Disparo Triple**: en cada nivel, uno de los asteroides destruidos suelta un ítem cian; recógelo antes de 10 segundos para disparar 3 balas en abanico durante 5 segundos. Se pierde al morir
+- Power-up **Escudo Temporal**: cada asteroide destruido tiene un 5% de probabilidad de soltar un ítem verde (máximo uno por nivel). El escudo absorbe un impacto y dura hasta 5 segundos; el asteroide que choca sigue intacto
 - 3 vidas con invencibilidad temporal al reaparecer (parpadeo)
 - Asteroides se parten en fragmentos más pequeños al ser destruidos
 - Partículas de explosión al destruir asteroides
